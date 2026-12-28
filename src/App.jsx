@@ -9,13 +9,17 @@ const Paw = () => (
     <circle cx="24.5" cy="10.5" r="4.2"/><circle cx="32" cy="17" r="4.2"/>
   </svg>
 );
-const StatusIcons = () => (
-  <div className="status-icons">
-    <svg width="17" height="13" viewBox="0 0 17 13" fill="#4A2E1F"><rect x="0" y="9" width="3" height="4" rx="1"/><rect x="4.5" y="6" width="3" height="7" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="13" rx="1"/></svg>
-    <svg width="16" height="13" viewBox="0 0 16 13" fill="none" stroke="#4A2E1F" strokeWidth="1.8" strokeLinecap="round"><path d="M1 4.5a10 10 0 0 1 14 0"/><path d="M3.8 7.5a6 6 0 0 1 8.4 0"/><circle cx="8" cy="11" r="1.2" fill="#4A2E1F" stroke="none"/></svg>
-    <svg width="24" height="13" viewBox="0 0 24 13"><rect x="0.8" y="0.8" width="20" height="11.4" rx="3" fill="none" stroke="#4A2E1F" strokeWidth="1.6"/><rect x="2.8" y="2.8" width="16" height="7.4" rx="1.6" fill="#4A2E1F"/><rect x="21.5" y="4" width="2" height="5" rx="1" fill="#4A2E1F"/></svg>
-  </div>
-);
+// Decorative regions from the 1774 × 887 design sheet, scaled to the container.
+function Patch({ box: [x, y, w, h], className = '' }) {
+  return <div aria-hidden="true" className={'patch ' + className} style={{
+    aspectRatio: w / h, backgroundSize: 177400 / w + '% auto',
+    backgroundPosition: (100 * x / (1774 - w)) + '% ' + (100 * y / (887 - h)) + '%'
+  }}/>
+}
+const headers = {
+  discover: [12,0,425,124], detail: [452,0,425,101],
+  feed: [894,0,425,119], mine: [1338,0,425,102]
+}
 const SearchIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
     <circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>
@@ -41,12 +45,13 @@ const MenuIcon = ({ name }) => {
   if (name === 'heart') return <svg {...p}><path d="M12 20.5s-7-4.4-8.9-8.8C1.4 8.4 3.3 5.2 6.5 5.2c1.9 0 3.7 1.1 4.5 2.7.8-1.6 2.6-2.7 4.5-2.7 3.2 0 5.1 3.2 3.4 6.5-1.9 4.4-8.9 8.8-8.9 8.8z"/></svg>;
   if (name === 'record') return <svg {...p}><path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><circle cx="4.4" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.4" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.4" cy="17.5" r="1.2" fill="currentColor" stroke="none"/></svg>;
   if (name === 'bell') return <BellIcon/>;
+  if (name === 'privacy') return <svg {...p}><path d="M12 2L3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6"/></svg>;
   if (name === 'device') return <svg {...p}><rect x="5.5" y="5.5" width="13" height="13" rx="3.4"/><circle cx="12" cy="12" r="2.4"/><path d="M9 2.8v2.4M15 2.8v2.4M9 18.8v2.4M15 18.8v2.4M2.8 9h2.4M2.8 15h2.4M18.8 9h2.4M18.8 15h2.4"/></svg>;
   return <svg {...p}><circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.5-1.3 1-1.3 1.9"/><circle cx="12" cy="16.4" r="1" fill="currentColor" stroke="none"/></svg>;
 };
 const TabIcon = ({ name }) => {
   if (name === 'discover') return <svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="5" cy="10" r="2"/><circle cx="9.5" cy="6.5" r="2"/><circle cx="14.5" cy="6.5" r="2"/><circle cx="19" cy="10" r="2"/></svg>;
-  if (name === 'feed') return <svg viewBox="0 0 24 24"><path d="M4 4h16v13H10l-6 4z"/></svg>;
+  if (name === 'feed') return <svg viewBox="0 0 24 24"><path d="M6 18Q2 16 2 11a10 8 0 1 1 10 8l-7 2z"/><path stroke="var(--cream)" d="M8 11h.2m3.8 0h.2m3.8 0h.2"/></svg>;
   return <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0z"/></svg>;
 };
 
@@ -56,6 +61,12 @@ export default function App() {
   const [tierId, setTierId] = useState('high');
   const [filter, setFilter] = useState('all');
   const [feedFilter, setFeedFilter] = useState('all');
+  const [adoptedIds, setAdoptedIds] = useState(['white', 'black']);
+  React.useEffect(() => {
+    const sync = () => setPage(location.hash.slice(1) || 'discover');
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
   const [favorites, setFavorites] = useState([]);
   const [msg, setMsg] = useState('');
 
@@ -73,17 +84,13 @@ export default function App() {
   const openPet = id => { setPetId(id); go('detail'); };
 
   const list = PETS.filter(p => filter === 'all' || p.type === filter);
-  const feedList = PETS.filter(p => feedFilter === 'all' || p.id === feedFilter);
+  const adopted = PETS.filter(p => adoptedIds.includes(p.id));
+  const feedList = adopted.filter(p => feedFilter === 'all' || p.id === feedFilter);
 
   return (
-    <div className="phone">
+    <div className={'phone ' + page}>
+      <Patch className="masthead" box={headers[page] || headers.discover}/>
       <div className="panel">
-        <div className="top-zone">
-          <div className="statusbar"><span>9:41</span><StatusIcons/></div>
-          <img className="peek-img" src="/assets/peek-plush.png" alt=""/>
-          <div className="top-divider"/>
-        </div>
-
         <div className="content" key={page}>
         {/* ① 遇见毛孩 */}
         {page === 'discover' && <>
@@ -111,25 +118,26 @@ export default function App() {
 
         {/* ② 毛孩档案 */}
         {page === 'detail' && <>
-          <div className="back-row"><button className="back-btn" onClick={() => go('discover')}>‹</button><span className="page-title">{pet.name}的档案</span></div>
-          <div className="wavy hero">
-            <div className="photo-box"><img src={pet.photo} alt={pet.name}/>
+          <div className="hero">
+            <div className="photo-box">
+              {pet.id === 'orange' ? <Patch box={[469,101,391,244]}/> : <img src={pet.photo} alt={pet.name}/>}
+              <button className="back-btn" aria-label="返回" onClick={() => go('discover')}>‹</button>
               <button className={'heart-btn' + (favorites.includes(pet.id) ? '' : ' off')} onClick={() => toggleFav(pet.id)} aria-label="收藏"><HeartIcon/></button>
             </div>
           </div>
-          <div className="wavy detail-info">
-            <div className="d-name">{pet.name}<span className="sex">{pet.sex}</span></div>
+          <div className="detail-info">
+            <div className="d-name"><Patch className="hearts" box={[722,365,103,70]}/>{pet.name}<span className="sex">{pet.sex}</span></div>
             <div className="d-sub">⌂ {pet.shelter}</div>
             <div className="pills">
               <div className="pill"><b>{pet.age}</b><span>年龄</span></div>
               <div className="pill"><b>{pet.sex === '♂' ? '弟弟' : '妹妹'}</b><span>性别</span></div>
-              <div className="pill"><b>{pet.health[0]}</b><span>健康</span></div>
+              <div className="pill"><b>{pet.health.find(h => h.includes('绝育')) || '未知'}</b><span>绝育</span></div>
             </div>
             <div className="d-desc">{pet.desc}</div>
           </div>
-          <div className="sec-title">近期动态<small>基地更新</small></div>
-          {pet.updates.map((u, i) => <div className="wavy upd" key={i}>
-            <img src={pet.photo} alt=""/>
+          <div className="sec-title">近期动态</div>
+          {pet.updates.map((u, i) => <div className="upd" key={i}>
+            {pet.id === "orange" && !i ? <Patch box={[488,646,160,100]}/> : <img src={pet.photo} alt=""/>}
             <div><div className="upd-date">{u.date}</div><div className="upd-text">{u.text}</div></div>
           </div>)}
         </>}
@@ -189,40 +197,45 @@ export default function App() {
           <div className="avatars">
             <button className={'av' + (feedFilter === 'all' ? ' on' : '')} onClick={() => setFeedFilter('all')}>
               <span className="av-all"><Paw/></span><span>全部</span></button>
-            {PETS.map(p => <button className={'av' + (feedFilter === p.id ? ' on' : '')} key={p.id} onClick={() => setFeedFilter(p.id)}>
+            {adopted.map(p => <button className={'av' + (feedFilter === p.id ? ' on' : '')} key={p.id} onClick={() => setFeedFilter(p.id)}>
               <img src={p.photo} alt={p.name}/><span>{p.name}</span></button>)}
           </div>
-          {feedList.map((p, idx) => <div className="wavy feed" key={p.id}>
+          {feedList.map((p, idx) => <div className="feed" key={p.id}>
             <div className="feed-top"><img src={p.photo} alt=""/><div><b>{p.name}</b><small>{p.updates[0]?.date || '今天'}</small></div></div>
             <div className="feed-txt">{p.updates[0]?.text || p.desc}</div>
-            <div className="feed-media"><img src={p.photo} alt=""/>{idx % 2 === 0 && <span className="play">▶</span>}</div>
-            <div className="feed-foot"><span>♥ {126 - idx * 9}</span><span>💬 {28 - idx * 3}</span></div>
+            <div className="feed-media">{p.id === 'white' ? <Patch box={[918,370,377,182]}/> :
+              p.id === 'black' ? <Patch box={[918,676,377,84]}/> : <img src={p.photo} alt=""/>}</div>
+            <div className="feed-foot"><span>♥ {126 - idx * 9}</span><span>◯ {28 - idx * 3}</span></div>
           </div>)}
         </>}
 
         {/* ⑦ 我的 */}
         {page === 'mine' && <>
-          <div className="profile"><img src={PETS[0].photo} alt=""/><div><b>{USER.name}</b><small>已陪伴 {USER.days} 天 · {USER.shelter}</small></div></div>
-          <div className="wavy" style={{marginBottom:'14px'}}>
-            <div className="sec-title" style={{margin:'0 0 6px'}}>我的云收养<span style={{marginLeft:'auto',fontSize:'13px',color:'var(--muted)'}}>›</span></div>
+          <div className="profile">
+            <Patch className="portrait" box={[1366,108,120,120]}/>
+            <b>{USER.name} ✎</b>
+            <Patch className="pup" box={[1596,102,149,147]}/>
+          </div>
+          <div className="wavy family">
+            <div className="sec-title"><Paw/>我的云收养<span>›</span></div>
             <div className="mine-pets">
-              {[PETS[1], PETS[2]].map((p,i) => <button className="mine-pet" key={p.id} onClick={() => go('petdevice')}>
-                <img src={p.photo} alt={p.name}/><b>{p.name}</b><span>已陪伴 {i ? 42 : 68} 天</span></button>)}
+              {adopted.map((p,i) => <button className="mine-pet" key={p.id} onClick={() => { setPetId(p.id); go('petdevice'); }}>
+                <img src={p.photo} alt={p.name}/><b>{p.name}</b><span>已陪伴 {p.id === 'white' ? 68 : p.id === 'black' ? 42 : 1} 天</span></button>)}
             </div>
           </div>
           <div className="wavy menu">
-            {[['heart','我的收藏'],['record','收养记录'],['bell','消息通知'],['device','桌宠绑定'],['help','帮助与反馈']].map(([id,label],i) =>
-              <div className="menu-row" key={id} onClick={() => i === 3 ? go('petdevice') : go('feed', label)}><span className="mrow-ic"><MenuIcon name={id}/></span>{label}<span className="arr">›</span></div>)}
+            {[['heart','我的收藏'],['record','收养记录'],['bell','消息通知'],['privacy','隐私设置'],['help','帮助与反馈']].map(([id,label],i) =>
+              <div className="menu-row" key={id} onClick={() => go('mine', label)}><span className="mrow-ic"><MenuIcon name={id}/></span>{label}<span className="arr">›</span></div>)}
           </div>
         </>}
       </div>
 
         {/* 子页面底部主按钮 */}
         {isSub && <div className="subbar">
-          {page === 'detail' && <button className="cta" onClick={() => go('tiers')}>🐾 云收养{pet.name}</button>}
-          {page === 'tiers' && <button className="cta" onClick={() => go('success', '认养成功 · ' + tier.name + ' ¥' + tier.price + '/月')}>确认认养 · ¥{tier.price}/月</button>}
+          {page === 'detail' && <button className="cta" onClick={() => go('tiers')}><Paw/> 云收养{pet.name}</button>}
+          {page === 'tiers' && <button className="cta" onClick={() => { setAdoptedIds(ids => [...new Set([...ids, pet.id])]); go('success', '认养成功 · ' + tier.name + ' ¥' + tier.price + '/月'); }}>确认认养 · ¥{tier.price}/月</button>}
           {page === 'success' && <button className="cta" onClick={() => go('petdevice')}>去看看{pet.name}的小桌宠</button>}
-          {page === 'petdevice' && <button className="cta" onClick={() => go('feed')}>查看{pet.name}的最新动态</button>}
+          {page === 'petdevice' && <button className="cta" onClick={() => { setFeedFilter(pet.id); go('feed'); }}>查看{pet.name}的最新动态</button>}
         </div>}
 
         {/* 主导航：真实组件，选中态随页面变化 */}
