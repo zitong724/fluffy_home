@@ -17,17 +17,12 @@ function Patch({ box: [x, y, w, h], className = '' }) {
   }}/>
 }
 const headers = {
-  discover: [12,0,425,124], detail: [452,0,425,101],
-  feed: [894,0,425,119], mine: [1338,0,425,102]
+  discover: [12,0,425,124],
+  feed: [894,0,425,119], mine: [1338,0,425,256]
 }
 const SearchIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
     <circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>
-  </svg>
-);
-const FilterIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-    <path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/>
   </svg>
 );
 const BellIcon = () => (
@@ -54,6 +49,31 @@ const TabIcon = ({ name }) => {
   if (name === 'feed') return <svg viewBox="0 0 24 24"><path d="M6 18Q2 16 2 11a10 8 0 1 1 10 8l-7 2z"/><path stroke="var(--cream)" d="M8 11h.2m3.8 0h.2m3.8 0h.2"/></svg>;
   return <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0z"/></svg>;
 };
+
+function PetAlbum({ pet }) {
+  const dialog = React.useRef(null);
+  const [selected, select] = useState(0);
+  const items = [{src: pet.photo}, ...(pet.media || [])];
+  const renderItem = (item, full) => {
+    if (item.video) return full
+      ? <video controls playsInline src={item.video} poster={item.poster}/>
+      : <span className="video-cover" style={{backgroundImage: item.poster && `url(${item.poster})`}}>▶</span>;
+    return item.box ? <Patch box={item.box}/> : <img src={item.src} alt={pet.name}/>;
+  };
+  return <section className="album">
+    <h2 className="sec-title">影像相册</h2>
+    <div className="album-grid">
+      {items.map((item, i) => <button key={i} aria-label={`查看${pet.name}的${item.video ? '视频' : '照片'} ${i+1}`}
+        onClick={() => { select(i); dialog.current.showModal(); }}>
+        {renderItem(item, false)}
+      </button>)}
+    </div>
+    <dialog ref={dialog} aria-label={pet.name + '的相册'} onClose={() => dialog.current.querySelector('video')?.pause()}>
+      {renderItem(items[selected], true)}
+      <button className="album-close" onClick={() => dialog.current.close()} aria-label="关闭相册">×</button>
+    </dialog>
+  </section>;
+}
 
 export default function App() {
   const [page, setPage] = useState(() => window.location.hash.slice(1) || 'discover');
@@ -85,21 +105,22 @@ export default function App() {
 
   const list = PETS.filter(p => filter === 'all' || p.type === filter);
   const adopted = PETS.filter(p => adoptedIds.includes(p.id));
-  const feedList = adopted.filter(p => feedFilter === 'all' || p.id === feedFilter);
+  const showPetFilters = adopted.length > 1;
+  const feedList = !showPetFilters ? adopted : adopted.filter(p => feedFilter === 'all' || p.id === feedFilter);
 
   return (
     <div className={'phone ' + page}>
-      <Patch className="masthead" box={headers[page] || headers.discover}/>
+      {page === "mine" && <div className="profile"><b>{USER.name} ✎</b></div>}
+      {page !== "detail" && <Patch className="masthead" box={headers[page] || headers.discover}/>}
       <div className="panel">
         <div className="content" key={page}>
         {/* ① 遇见毛孩 */}
         {page === 'discover' && <>
-          <div className="head"><div className="h1"><Paw/>遇见毛孩</div><button className="icon-btn" onClick={() => go('feed')} aria-label="搜索"><SearchIcon/></button></div>
+          <div className="head"><div className="h1"><Paw/>毛孩子档案</div><button className="icon-btn" onClick={() => go('feed')} aria-label="搜索"><SearchIcon/></button></div>
           <div className="chips">
             {[['all','全部'],['cat','猫咪'],['dog','狗狗']].map(([k,label]) =>
               <button key={k} className={'chip' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{label}</button>
             )}
-            <button className="chip filter" onClick={() => go('feed')} aria-label="筛选"><FilterIcon/></button>
           </div>
           <div className="grid">
             {list.map(p => <div className="wavy pet-card" key={p.id} onClick={() => openPet(p.id)}>
@@ -109,8 +130,7 @@ export default function App() {
                   onClick={e => { e.stopPropagation(); toggleFav(p.id); }} aria-label="收藏"><HeartIcon/></button>
               </div>
               <div className="pet-meta">
-                <div className="pet-row"><span className="pet-name">{p.name}</span><span className="sex">{p.sex}</span><span className="age">{p.age}</span></div>
-                <div className="shelter">⌂ {p.shelter}</div>
+                <div className="pet-row"><span className="pet-name">{p.name}</span><span className="age">{p.age}</span></div>
               </div>
             </div>)}
           </div>
@@ -120,13 +140,13 @@ export default function App() {
         {page === 'detail' && <>
           <div className="hero">
             <div className="photo-box">
-              {pet.id === 'orange' ? <Patch box={[469,101,391,244]}/> : <img src={pet.photo} alt={pet.name}/>}
+              <img src={pet.photo} alt={pet.name}/>
               <button className="back-btn" aria-label="返回" onClick={() => go('discover')}>‹</button>
               <button className={'heart-btn' + (favorites.includes(pet.id) ? '' : ' off')} onClick={() => toggleFav(pet.id)} aria-label="收藏"><HeartIcon/></button>
             </div>
           </div>
           <div className="detail-info">
-            <div className="d-name"><Patch className="hearts" box={[722,365,103,70]}/>{pet.name}<span className="sex">{pet.sex}</span></div>
+            <div className="d-name">{pet.name}<span className="sex">{pet.sex}</span></div>
             <div className="d-sub">⌂ {pet.shelter}</div>
             <div className="pills">
               <div className="pill"><b>{pet.age}</b><span>年龄</span></div>
@@ -135,11 +155,7 @@ export default function App() {
             </div>
             <div className="d-desc">{pet.desc}</div>
           </div>
-          <div className="sec-title">近期动态</div>
-          {pet.updates.map((u, i) => <div className="upd" key={i}>
-            {pet.id === "orange" && !i ? <Patch box={[488,646,160,100]}/> : <img src={pet.photo} alt=""/>}
-            <div><div className="upd-date">{u.date}</div><div className="upd-text">{u.text}</div></div>
-          </div>)}
+          <PetAlbum key={pet.id} pet={pet}/>
         </>}
 
         {/* ③ 认养选档 */}
@@ -157,7 +173,10 @@ export default function App() {
 
         {/* ④ 认养成功 */}
         {page === 'success' && <>
-          <div className="head"><div className="h1" style={{fontSize:'30px',width:'100%',justifyContent:'center'}}>认养成功</div></div>
+          <div className="head success-head">
+            <h1>认养成功</h1>
+            <button className="chip" onClick={() => go('discover')}>完成</button>
+          </div>
           <div className="wavy success-hero">
             <span className="success-badge">♥ 已认养</span>
             <div className="round-photo"><img src={pet.photo} alt={pet.name}/></div>
@@ -194,12 +213,12 @@ export default function App() {
         {/* ⑥ 动态 */}
         {page === 'feed' && <>
           <div className="head"><div className="h1">收养动态</div><button className="icon-btn" onClick={() => go('feed', '暂无新通知')} aria-label="通知"><BellIcon/></button></div>
-          <div className="avatars">
+          {showPetFilters && <div className="avatars">
             <button className={'av' + (feedFilter === 'all' ? ' on' : '')} onClick={() => setFeedFilter('all')}>
               <span className="av-all"><Paw/></span><span>全部</span></button>
             {adopted.map(p => <button className={'av' + (feedFilter === p.id ? ' on' : '')} key={p.id} onClick={() => setFeedFilter(p.id)}>
               <img src={p.photo} alt={p.name}/><span>{p.name}</span></button>)}
-          </div>
+          </div>}
           {feedList.map((p, idx) => <div className="feed" key={p.id}>
             <div className="feed-top"><img src={p.photo} alt=""/><div><b>{p.name}</b><small>{p.updates[0]?.date || '今天'}</small></div></div>
             <div className="feed-txt">{p.updates[0]?.text || p.desc}</div>
@@ -211,11 +230,6 @@ export default function App() {
 
         {/* ⑦ 我的 */}
         {page === 'mine' && <>
-          <div className="profile">
-            <Patch className="portrait" box={[1366,108,120,120]}/>
-            <b>{USER.name} ✎</b>
-            <Patch className="pup" box={[1596,102,149,147]}/>
-          </div>
           <div className="wavy family">
             <div className="sec-title"><Paw/>我的云收养<span>›</span></div>
             <div className="mine-pets">

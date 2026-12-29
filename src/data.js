@@ -1,7 +1,9 @@
 // 应用数据：后续所有档案、档位、动态都在这里改
+// media 追加照片 {src}、图集区域 {box} 或视频 {video, poster}，地址指向对应宠物的真实文件。
 export const PETS = [
   {
     id: 'orange', name: '橘子', sex: '♂', age: '2岁', type: 'cat',
+    media: [{box: [488,646,160,100]}],
     shelter: '暖爪救助站', photo: '/assets/pet-orange.png',
     desc: '喜欢晒太阳，也喜欢蹭你的手。',
     health: ['已绝育', '疫苗齐全'],
@@ -12,6 +14,7 @@ export const PETS = [
   },
   {
     id: 'white', name: '奶糖', sex: '♂', age: '3岁', type: 'dog',
+    media: [{box: [922,374,173,171]}],
     shelter: '阳光流浪动物救助站', photo: '/assets/pet-white.png',
     desc: '爱笑的小甜心，见到人就摇尾巴。',
     health: ['已绝育', '疫苗齐全'],
@@ -22,6 +25,7 @@ export const PETS = [
   },
   {
     id: 'black', name: '小黑', sex: '♂', age: '6个月', type: 'cat',
+    media: [{box: [922,678,177,79]}, {box: [1111,678,179,79]}],
     shelter: '暖爪救助站', photo: '/assets/pet-black.png',
     desc: '有点慢热，熟了之后爱趴在腿上打呼噜。',
     health: ['已驱虫', '待绝育'],
